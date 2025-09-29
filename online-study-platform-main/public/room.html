@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEM-MATE</title>
+    <link rel="stylesheet" href="./styles/room.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css" />
+    <!-- <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script> -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://www.google.com/books/jsapi.js"></script>
+</head>
+<body>
+    <script src="./scripts/room.js"></script>
+    <header>
+        <div class="logo-container">
+            <img src="./Images/Logo.png" alt="logo">
+            <img src="Images/logo-sm-ylw.png" alt="SEM-MATE-logo" class="logo-sm">
+        </div>
+        <div class="button-container">
+            <span id="room-timer" class="room-timer">00:00:00</span>
+            <button class="details-button">Details <i class="fa-solid fa-info-circle"></i></button>
+            <button class="upload-button">Upload <i class="fa-solid fa-upload"></i></button>
+            <button class="ai-button">AI <i class="fa-solid fa-robot"></i></button>
+            <button class="library-button">Library <i class="fa-solid fa-book"></i></button>
+            <button class="exit-button" onclick="exitRoom()">Exit <i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </header>
+    
+    <div id="upload-popup" class="upload-popup hidden">
+        <div class="upload-popup-content">
+            <div class="upload-popup-header">
+                <h2>Upload Options</h2>
+                <button class="close-upload-popup" onclick="closeUploadPopup()">✖</button>
+            </div>
+            <div class="upload-tabs">
+                <button class="upload-tab active" onclick="switchUploadTab('materials')">Materials</button>
+                <button class="upload-tab" onclick="switchUploadTab('study-plan')">Study Plan</button>
+                <button class="upload-tab" onclick="switchUploadTab('resources')">Resource Online</button>
+            </div>
+            <div class="upload-tab-content">
+                <div id="upload-materials" class="upload-section">
+                    <label for="upload-materials-input" class="file-upload-label">Choose Files to Upload</label>
+                    <input type="file" id="upload-materials-input" multiple />
+                    <p id="upload-materials-message" class="hidden">File uploaded successfully!</p>
+                    <div id="materials-list"></div> <!-- Display uploaded materials -->
+                </div>
+                <div id="upload-study-plan" class="upload-section hidden">
+                    <input type="text" id="study-unit-name" placeholder="Enter Unit Name" />
+                    <input type="time" id="study-time" />
+                    <button onclick="addStudyPlan()">Add</button>
+                    <div id="study-plan-list"></div>
+                </div>
+                <div id="upload-resources" class="upload-section hidden">
+                    <input type="text" id="resource-link" placeholder="Enter Resource Link" />
+                    <input type="text" id="resource-description" placeholder="Enter Description" />
+                    <button onclick="addResource()">Add</button>
+                    <div id="resource-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Please Wait Popup -->
+    <div id="pleasewait-popups">
+        <div class="pleasewait-popup-content">
+          <h2>Please Wait</h2>
+          <p>Until The Host Lets You In</p>
+          <div class="loading-circle"></div>
+        </div>
+    </div>
+
+    <!-- Library Popup -->
+    <div id="lib-popup" class="lib-popup hidden">
+        <div class="lib-popup-content">
+            <div class="lib-popup-header">
+                <h2>Search Books</h2>
+                <button class="close-lib-popup">✖</button>
+            </div>
+            <div class="search-container">
+                <input type="text" id="book-search" placeholder="Search for books..." />
+                <button id="search-button">Search</button>
+            </div>
+            <div id="search-results"></div>
+            <div class="viewercanvas-container">
+                <button class="close-viewer" id="close-viewer" onclick="closeViewerCanvas()">Close Book</button>
+                <div id="viewerCanvas"></div> <!-- Added for Google Books Viewer -->
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Popup -->
+    <div id="ai-popup" class="ai-popup hidden">
+        <div class="container">
+            <h1>AI Helper</h1>
+            <button class="close-ai-popup">✖</button>
+            <form id="tutorForm">
+                <input type="text" id="topic" placeholder="Enter topic" required>
+                <div class="form-row">
+                    <select id="level">
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                    </select>
+                    <button type="submit">Get Help</button>
+                </div>
+            </form>
+            <div id="results">
+                <img src="./Images/gif-intro.gif" alt="robo" style="display: block; margin: 0 auto 1rem; width: 150px; margin-bottom: 0;">
+                I’m here to help you explore any topic you want to learn more about. Just tell me what you're interested in, and let me know whether you’d like beginner, intermediate, or advanced material. I’ll provide a tailored explanation along with related Wikipedia search results to guide you further on your learning journey!
+            </div>
+        </div>
+    </div>
+
+    <div class="room-container">
+        <div class="room-card">
+            <div class="grid-container">
+                <div class="left-grid">
+                    <p class="person-details">Participants</p>
+                    <div class="person-details-grid" id="user-details-container">
+                        <!-- here the users should generate using js -->
+                    </div>
+                </div>
+                <!-- Modify the HTML to include the content for each section -->
+                <div class="right-grid">
+                    <div class="section materials" onclick="toggleHiddenGrid('materials')">
+                        <h2>Materials</h2>
+                    </div>
+                    <div class="section study-plan" onclick="toggleHiddenGrid('study-plan')">
+                        <h2>Study Plan</h2>
+                    </div>
+                    <div class="section resources" onclick="toggleHiddenGrid('resources')">
+                        <h2>Resources</h2>
+                    </div>
+                    <div class="hidden-grid">
+                        <div id="default-message">
+                            <h3>Select a user to display content</h3>
+                        </div>
+                        <div class="materials-content hidden">
+                            <div id="materials-list"></div>
+                            <!-- Add materials content here -->
+                            <h3>Materials Content</h3>
+                            <p>This is the materials content.</p>
+                        </div>
+                        <div class="study-plan-content hidden">
+                            <!-- Add study plan content here -->
+                            <h3>Study Plan Content</h3>
+                            <p>This is the study plan content.</p>
+                        </div>
+                        <div class="resources-content hidden">
+                            <!-- Add resources content here -->
+                            <h3>Resources Content</h3>
+                            <p>This is the resources content.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- the chat content for messages -->
+    <div id="popup" class="popup hidden">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2 id="popup-title"></h2>
+                <button class="close-button" onclick="closePopup()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="popup-body">
+                <div id="chat-container" class="chat-container">
+                    <div id="messages" class="messages">
+                        <div id="chat-placeholder" class="chat-placeholder">Ask only questions</div>
+                        <!-- msgs will appear here -->
+                    </div>
+                    <form id="message-form" class="message-form" onsubmit="sendMessage(event)">
+                        <div class="message-type-options">
+                            <label class="message-type-label">
+                                <input type="radio" name="message-type" value="Q" required>
+                                <span>Question</span>
+                            </label>
+                            <label class="message-type-label">
+                                <input type="radio" name="message-type" value="A" required>
+                                <span>Answer</span>
+                            </label>
+                        </div>
+                        <div class="input-container">
+                            <input 
+                                type="text" 
+                                id="message-input" 
+                                placeholder="Type your message..."
+                                class="message-input"
+                            >
+                            <button type="button" class="record-button" onclick="toggleRecording()">🎤</button>
+                            <button type="submit" class="send-button">Send</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="info-container" class="info-container">
+                    <div class="info-section" id="progress-section">
+                        <h3>Progress</h3>
+                        <!-- Progress bars will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="popup-card" class="popup-card">
+        <div class="popup-content">
+            <div class="popup-header">
+                <button class="close-popup" onclick="closePopup()">✖</button>
+                <h1 id="room-details-label">Room Details</h1>
+                <h2 id="popup-title">
+                    <span id="room-name-label">Room Name:</span>
+                    <span id="room-name"></span>
+                    <br><br>
+                    <span id="room-number-label">Room Number:</span>
+                    <span id="room-number"></span>
+                </h2>
+            </div>
+            <div class="room-number-container">
+                <div class="icon-container">
+                    <i class="fa-solid fa-copy copy-icon" id="copy-icon"></i>
+                    <span class="copy-tooltip">Copy Room Code</span>
+                </div>
+                <div class="icon-container">
+                    <i class="fa-solid fa-share-nodes share-icon" id="share-icon"></i>
+                    <span class="share-tooltip">Share</span>
+                </div>
+                <div class="share-options" id="share-options">
+                    <div class="wrapper">
+                        <a href="mailto:?subject=Room%20Details&body=Room%20Name:%20%24{roomName}%0ARoom%20Number:%20%24{roomNumber}" target="_blank" class="icon gmail" id="gmail-share-link">
+                            <div class="tooltip">Gmail</div>
+                            <span><img src="https://img.icons8.com/ios/50/000000/gmail.png" alt="Gmail Logo" style="width: 20px; height: 20px;"> </span>
+                        </a>                    
+                        <a href="https://www.linkedin.com/shareArticle?mini=true&url=%24{pageUrl}&title=Room%20Details" target="_blank" class="icon linkedin" id="linkedin-share-link">
+                            <div class="tooltip">LinkedIn</div>
+                            <span><i class="fab fa-linkedin"></i></span>
+                        </a>
+                        <a href="https://web.whatsapp.com/send?text=Room%20Name:%20%24{roomName}%0ARoom%20Number:%20%24{roomNumber}%0APage%20URL:%20%24{pageUrl}" target="_blank" class="icon whatsapp" id="whatsapp-share-link">
+                            <div class="tooltip">WhatsApp</div>
+                            <span><i class="fab fa-whatsapp"></i></span>
+                        </a>
+                    </div>
+                </div>            
+            </div>
+        </div>
+    </div>  
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</body>
+</html>
